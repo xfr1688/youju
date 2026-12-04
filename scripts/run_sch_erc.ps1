@@ -1,6 +1,6 @@
 param(
-  [string]$Project = 'E:\Code\probe_demo\probe_demo.eprj3',
-  [string]$Script  = (Join-Path $PSScriptRoot 'sch_build_dividers.js'),
+  [string]$Project = (Join-Path $PSScriptRoot '..\cases\case1\case1.eprj3'),
+  [string]$Script  = (Join-Path $PSScriptRoot 'sch_case1_ldo.js'),
   [int]$Timeout    = 300000
 )
 
@@ -18,7 +18,7 @@ $sid = $open.value.sessionId
 Write-Host "      sessionId = $sid"
 
 try {
-  Write-Host '[2/3] invoke (画图 + 连线 + 保存 + ERC)'
+  Write-Host '[2/3] invoke (画图 + 连线 + 保存 + ERC + 网表)'
   $code = Get-Content -LiteralPath $Script -Raw -Encoding UTF8
   $raw = & $exe invoke --session $sid --ext-uuid eda --code $code --timeout $Timeout
   $res = $raw | ConvertFrom-Json
@@ -26,15 +26,15 @@ try {
 
   $v = $res.value
   Write-Host '[3/3] 结果'
-  Write-Host "      projectId   = $($v.projectId)"
-  Write-Host "      page        = $($v.schematic) / $($v.pageUuid)"
-  Write-Host "      tabId       = $($v.tabId)"
-  Write-Host "      saved       = $($v.save)"
-  Write-Host "      drc.passed  = $($v.drc.passed)"
-  Write-Host "      violations  = $(($v.drc.violations | Measure-Object).Count)"
+  Write-Host "      projectId    = $($v.projectId)"
+  Write-Host "      page         = $($v.schematic) / $($v.pageUuid)"
+  Write-Host "      tabId        = $($v.tabId)"
+  Write-Host "      docTreePolls = $($v.polls)"
+  Write-Host "      erc.passed   = $($v.drc.passed)"
+  Write-Host "      violations   = $(($v.drc.violations | Measure-Object).Count)"
   if ($v.drc.violations) { $v.drc.violations | ForEach-Object { Write-Host "        - $($_.rule) [$($_.type)] pins: $($_.pins -join ', ')" } }
   Write-Host '      netlist:'
-  ($v.netlist -split "`r`n") | Where-Object { $_.Trim() } | ForEach-Object { Write-Host "        $_" }
+  ($v.nets -split "`n") | Where-Object { $_.Trim() } | ForEach-Object { Write-Host "        $($_.Trim())" }
 }
 finally {
   & $exe session close --session $sid --destroy | Out-Null
