@@ -84,7 +84,7 @@
       "mpn": "TPS2116DRLR",
       "manufacturer": "TI",
       "package": "SOT-583-8",
-      "role": "VCCQ 电源二选一（3.3V / 1.8V）",
+      "role": "VCCQ 电源二选一（3.3V / 1.8V），由软件选",
       "library_uuid": "0819f05c4eef4c71ace90d822a990e87",
       "device_uuid": "8592af79dc8f4a1d887640d6fd71120e",
       "symbol_uuid": "63501f4e55df4533a5fb106996533d88",
@@ -123,6 +123,18 @@
       ]
     }
   ],
+  "control": {
+    "mode": "manual",
+    "why": "VCCQ 电压由软件选，不用跳线。MODE 若接 VIN1 就是优先级模式，芯片自己切，软件控不住",
+    "nets": {
+      "VCCQ_SEL": {"driver": "MCU GPIO", "to": ["U3.PR1"], "logic": "高=选 VIN1(3V3)，低=选 VIN2(1V8)", "evidence_page": 3},
+      "MODE_PU": {"from": ["3V3"], "to": ["U3.MODE"], "note": "外部上拉进手动模式", "evidence_page": 3}
+    },
+    "unverified": [
+      {"item": "MODE 上拉电阻取值", "reason": "手册未在本 spec 已取页码内给出推荐值"},
+      {"item": "VCCQ_SEL 的 GPIO 电平域", "reason": "控制脚 0~5.5V(p4)，但 MCU 侧电平未定"}
+    ]
+  },
   "chain": {
     "VIN_5V": {"from": "USB-C 5V", "to": ["U1.VIN", "U1.EN"]},
     "3V3": {"from": ["U1.SW 经电感"], "to": ["U2.IN", "U3.VIN1", "C_bulk"]},
@@ -131,7 +143,6 @@
     "GND": {"to": ["U1.GND", "U2.GND/EP", "U3.GND"]}
   },
   "open_decisions": [
-    {"item": "PR1 由谁驱动（GPIO 还是跳线）", "impact": "决定 MODE 是接 VIN1（自动优先级）还是外部上拉（手动），两种画法完全不同", "decided": "手动模式 + 跳线 JP1（编程器需人工选 VCCQ）"},
-    {"item": "3V3 的功率电感与输出电容取值", "impact": "D-CAP2 需要具体 L/C", "decided": "不猜，图上标记未验证占位"}
+    {"item": "3V3 的功率电感与输出电容取值", "impact": "D-CAP2 需要具体 L/C；无定义指标时不猜，图上标未验证占位"}
   ]
 }
