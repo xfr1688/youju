@@ -32,7 +32,7 @@
 | 事实 | 证据 |
 |---|---|
 | `open --path` 必须指向 `.eprj3` 文件，给目录报 `INVALID_ARGS: unsupported file type` | 实跑 |
-| 干净的 `.eprj3`（496 B、空 `source`）一 open 即自动生成 `sch/` `pcb/` `panel/` 文档树 | `cases/case1/case1.eprj3` 实测：开图后 `Schematic1` / `P1` 出现，5 次轮询（约 4 s） |
+| 干净的 `.eprj3`（496 B、空 `source`）一 open 即自动生成 `sch/` `pcb/` `panel/` 文档树 | `cases/case1/case1.eprj3` 实测：开图后 `Schematic1` / `P1` 出现，4–5 次轮询（约 4 s） |
 | `createProject` 不可用 | 返回合法 pid、磁盘建目录，但 `getProjectsPaths()` 为 `[]`、`getAllProjectsUuid()` 恒 `[]`、`openProject(pid)` 为 `false` |
 | `dmt_EditorControl.openDocument(pageUuid)` 是位置参数，返回 `tabId` | 传对象静默返回 `undefined` |
 | `getDocumentReadyState()` 在本机恒为 `notLoaded`，不可作为就绪判据 | 工程图页已生成时仍报 `notLoaded`；应轮询 `getCurrentProjectInfo().data[0].schematic.page` |
@@ -41,17 +41,19 @@
 
 | 事实 | 证据 |
 |---|---|
-| `sch_PrimitiveWire.create` 返回的 `primitiveId` 会因同网合并而重复 | 7 次建线只拿到 3 个不同 id；案例 1 v2 中 13 次建线同样出现重复 |
+| `sch_PrimitiveWire.create` 返回的 `primitiveId` 会因同网合并而重复 | 第一次 7 次建线只拿到 3 个不同 id；案例 1 v2 的 13 次建线仍出现重复 |
 | 连线是否成功，只能看网表 | `getNetlistFile(name,'Protel2')` |
 | 同一符号内同名引脚不自动互联 | AMS1117 的 `VOUT=pin2/pin4` 各自独立，未接时网表漏脚 + `CHECKFLOATPIN` |
 | 钽电容符号引脚编号与电阻相反 | `CA45A-A-16V-22UF-M`：pin1 在下、pin2 在上，间距 30（电阻为 40） |
 
-## 4. 导出（未搞定，不装懂）
+## 4. 图像导出：四次尝试均失败（如实记录）
 
-| 接口 | 实测 |
+| 尝试 | 返回 |
 |---|---|
-| `sch_ManufactureData.getPngFile('name')` | 返回对象但 `Object.keys()` 为空 |
-| `dmt_EditorControl.getCurrentRenderedAreaImage()` | 同上，空对象 |
-| `sch_Document.renderRegion([0,0,1170,825])` | 返回 `{ok, error}` 形状的对象，本机未取到图像内容 |
+| `sch_ManufactureData.getPngFile('name')` | `{}`（空对象） |
+| `sch_ManufactureData.getPngFile('name', 1)` | `{}` |
+| `sch_ManufactureData.getExportDocumentFile('name')` | `{}` |
+| `dmt_EditorControl.getCurrentRenderedAreaImage()` | `{}` |
+| `sch_Document.renderRegion([0,0,1170,825])`、`renderRegion(0,0,1170,825)`、`renderRegion({minX:0,minY:0,maxX:1170,maxY:825})`、`renderRegion([[0,0],[1170,825]])` | 均返回 `{ok:false, error:{code:'PARAM_REQUIRED', message:'缺少必填参数 region（minX/minY/maxX/maxY）'}}` |
 
-→ **图像导出通道尚未打通**，当前可视化证据为零。这一条是已知缺口，列在 README 待办首位。
+→ **图像导出通道未打通（4 种参数形状全试过）**，当前可视化证据为零。需要打开可见窗口手工导出，或等官方文档补充 `region` 的真实传参形式。
