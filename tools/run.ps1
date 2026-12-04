@@ -1,26 +1,38 @@
 param(
   [string]$Dir = 'E:\Code\youju_run',
   [string]$Ext = 'builtin64cb04221b36f19b0d39f468a',
+  [switch]$NoReset,
   [switch]$KeepSession
 )
 $ErrorActionPreference = 'Stop'
 function Fail($m) { Write-Host "FAIL: $m" -ForegroundColor Red; exit 1 }
 function Ok($m) { Write-Host "OK   $m" -ForegroundColor Green }
 
-# 期望基准（2026-12-04 实测）
-$EXP_NET = 'fb75cdb753799909025230e1536597036d5b63d84214e4fe22fda2cdc0cd6081'
+# 期望基准（2026-12-04 实测；网表已剥离编辑器内部的 Unique ID 字段）
+$EXP_NET = 'a97c218d72f42ec3d9d08f8e429068923a3dd35ecbf0d45ca8071e1d09167c06'
 $EXP_REP = 'd6f21e0860ddd59a2e6844da64a35fa2324a8d1c9973d0ecb4d4a5c5a9b45b61'
 $EXP_SVG = '4bfd0c3c766bf2be0a1ce29bc214697daef9c735a4efaddbdd5b17b1d4dbc876'
 
 $eprj = Join-Path $Dir 'case1.eprj3'
-if (-not (Test-Path $eprj)) { Fail "找不到 $eprj" }
+$seed = Join-Path $Dir 'seed\case1.eprj3'
+if (-not (Test-Path $seed)) { Fail "找不到种子模板 $seed（496 B 空工程，永不修改；从 cases/case1/case1.eprj3 拷一份过来）" }
 
-# 0. 同一个工程上残留的会话会抢文档，先清掉
+# 0a. 同工程残留会话会抢文档，先清掉
 $alive = (lceda-pro session list | Out-String | ConvertFrom-Json).value |
   Where-Object { $_.status -eq 'alive' -and $_.path -eq $eprj }
 foreach ($s in $alive) {
   lceda-pro session close --session $s.sessionId --destroy true | Out-Null
   Ok "清掉残留会话 $($s.sessionId)"
+}
+
+# 0b. 从种子重建工程（保证每次起点相同；-NoReset 可跳过）
+if (-not $NoReset) {
+  foreach ($d in @('sch', 'pcb', 'panel')) {
+    $p = Join-Path $Dir $d
+    if (Test-Path $p) { Remove-Item $p -Recurse -Force }
+  }
+  Copy-Item $seed $eprj -Force
+  Ok "工程已重置为种子（$((Get-Item $seed).Length) B）"
 }
 
 # 1. 开工程（headless）
@@ -42,7 +54,7 @@ try {
   if (-not $v.svgSaved) { Fail 'svgSaved 不是 true' }
   if ($v.drc.Count -ne 0) { Fail "ERC 报错 $($v.drc.Count) 条" }
   if ($v.drcPassed -ne $true) { Fail 'drcPassed 不是 true' }
-  Ok "ERC 0 / 网表 $($v.netlistBytes) B / SVG $($v.renderSize) B"
+  Ok "ERC 0 / 网表 $($v.netlistBytes) 字符 / SVG $($v.renderSize) B"
 
   # 3. 证据绑定
   $bindOut = & pwsh -NoProfile -File (Join-Path $Dir 'bind.ps1') | Out-String
@@ -55,7 +67,16 @@ finally {
 }
 
 # 4. 复现基准
-$netH = (Get-FileHash (Join-Path $Dir 'netlist.txt') -Algorithm SHA256).Hash.ToLower()
+# 网表归一化：剥离编辑器内部分配的 Unique ID（gge1..gge6 或空，非设计数据）
+# 不剥离则原始字节会在 6,705 / 6,681 B 之间飘
+$nl = Get-Content (Join-Path $Dir 'netlist.txt')
+$keep = New-Object System.Collections.Generic.List[string]
+for ($i = 0; $i -lt $nl.Count; $i++) {
+  $keep.Add($nl[$i])
+  if ($nl[$i] -eq 'Unique ID') { $i++ }
+}
+$netH = ([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash(
+  [Text.Encoding]::UTF8.GetBytes(($keep -join "`n") + "`n")))).Replace('-', '').ToLower()
 $repH = (Get-FileHash (Join-Path $Dir 'report.md') -Algorithm SHA256).Hash.ToLower()
 $svg = Get-Content (Join-Path $Dir 'case1.svg') -Raw
 $svgN = [regex]::Replace($svg, 'id="[0-9a-f]{16}(-e\d+)?"', 'id="X"')
@@ -63,7 +84,7 @@ $ms = [IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes($svgN))
 $svgH = ([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($ms))).Replace('-', '').ToLower()
 
 $bad = 0
-foreach ($p in @(@('netlist.txt', $netH, $EXP_NET), @('report.md', $repH, $EXP_REP), @('case1.svg(normalized)', $svgH, $EXP_SVG))) {
+foreach ($p in @(@('netlist.txt(normalized)', $netH, $EXP_NET), @('report.md', $repH, $EXP_REP), @('case1.svg(normalized)', $svgH, $EXP_SVG))) {
   if ($p[1] -eq $p[2]) { Ok ("{0}  {1}" -f $p[0], $p[1]) } else { Write-Host ("DIFF {0}  实际 {1}  期望 {2}" -f $p[0], $p[1], $p[2]) -ForegroundColor Yellow; $bad++ }
 }
 if ($bad -eq 0) { Write-Host "`n全部通过：同一工程重跑，输出与基准一致。" -ForegroundColor Green }
