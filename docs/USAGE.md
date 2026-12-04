@@ -1,6 +1,28 @@
 # 怎么用 / 怎么测
 
-四步，全部在本机跑过。不需要懂原理图，不需要改脚本。
+## 最快：一条命令
+
+```powershell
+pwsh -NoProfile -File E:\Code\youju_run\run.ps1
+```
+
+它自己干完四件事：清残留会话 → 开工程 → 画图/ERC/网表/SVG → 证据绑定，最后对三个基准值自检。**全绿长这样：**
+
+```
+OK   清掉残留会话 0af657b7-...
+OK   工程已打开 session=3a8861e3-...
+OK   ERC 0 / 网表 6079 B / SVG 24784 B
+OK   绑定 7/9 PASS  覆盖 T0 11% / T1 67% / T2 22%  (n=9)
+OK   netlist.txt  fb75cdb75379...cd6081
+OK   report.md  d6f21e0860dd...a9b45b61
+OK   case1.svg(normalized)  4bfd0c3c766b...4dbc876
+
+全部通过：同一工程重跑，输出与基准一致。
+```
+
+退出码 0 = 通过，非 0 = 有项不一致。
+
+下面是拆开的三步，想单独跑某一步才需要看。
 
 ## 0. 前置
 
@@ -69,7 +91,7 @@ pass 7 / fail 0 / total 9
 
 ## 4. 怎么证明这两次跑的是同一个东西
 
-重跑一次，然后比对三个基准值（本机 2026-12-04 实测）：
+重跑一次，然后比对三个基准值（本机 2026-12-04 实测，已内置进 `run.ps1`）：
 
 ```powershell
 # a) 网表：必须逐字节一致
@@ -96,7 +118,8 @@ $n = [regex]::Replace($s,'id="[0-9a-f]{16}(-e\d+)?"','id="X"')
 | 现象 | 原因 | 处理 |
 |---|---|---|
 | `ok:true` 但 `netErr/renderThrow: 错误：未启用扩展和独立脚本的外部交互权限！` | `invoke` 漏了 `--ext-uuid`，跑在“独立脚本权限”下，被禁止写盘 | 补上 `--ext-uuid builtin64cb04221b36f19b0d39f468a`。**注意 CLI 的 `ok:true` 只代表代码跑完了，不代表动作成功**——必须看 `netlistSaved/svgSaved` |
-| 写盘被拒，即使带了 `--ext-uuid` | 之前 `open` 没加 `--headless true`，一个可见窗口占住了工程 | `lceda-pro session list` 找那条 `headless:false` 的，`lceda-pro session close --session <id> --destroy`，再用 `--headless true` 重开 |
+| 写盘被拒，即使带了 `--ext-uuid` | 之前 `open` 没加 `--headless true`，一个可见窗口占住了工程 | `lceda-pro session list` 找那条 `headless:false` 的，`lceda-pro session close --session <id> --destroy true`，再用 `--headless true` 重开 |
+| `EXECUTION_ERROR: 获取所有器件失败` | 同一个工程上还有另一个活会话抢着文档 | 先 `lceda-pro session list` 把同路径的活会话全 `close --destroy true`（`run.ps1` 第 0 步已自动做） |
 | `bind.ps1` 报 `Unexpected token '$('` / 中文变`鏈熸湜` | 用 Windows PowerShell 5.1 跑的 | 用 `pwsh -File` |
 | `document tree not ready` | 工程刚复制，或上一份被占用 | 重开 `open --path`，等 5 秒再跑（脚本已内置 30 次轮询） |
 | `doctype(0) not support check sch drc` | 图页没进标签页 | 脚本已内置 `openDocument`；若仍报，确认 `open` 的路径是 `.eprj3` 文件而不是文件夹 |
