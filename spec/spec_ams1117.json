@@ -1,0 +1,37 @@
+{
+  "schema": "youju/spec@0.1",
+  "generated_at": "2026-12-04",
+  "note": "最小样例：只覆盖一颗 IC。字段级证据绑定，未验证项显式列出。",
+  "part": {
+    "lcsc": "C6186",
+    "mpn": "AMS1117-3.3",
+    "manufacturer": "Advanced Monolithic Systems",
+    "package": "SOT-223",
+    "jlc_class": "Basic Part"
+  },
+  "datasheet": {
+    "entry": "https://item.szlcsc.com/datasheet/AMS1117-3.3/6652.html",
+    "sha256": "189a2651878a87d590b768eaa9b44217a3fdf460352ce6ecaff127221282a3f0",
+    "bytes": 95151,
+    "pages": 8,
+    "fetched_at": "2026-12-04"
+  },
+  "params": [
+    {"field": "Output Voltage", "value": "3.3V", "source": "library:otherProperty", "page": null, "confidence": "library"},
+    {"field": "Output Current", "value": "1A", "source": "datasheet", "page": 1, "quote": "Output Current of  1A", "confidence": "page-cited"},
+    {"field": "Dropout Voltage", "value": "1.3V max", "source": "datasheet", "page": 1, "quote": "dropout voltage of the device is guaranteed maximum 1.3V", "confidence": "page-cited"},
+    {"field": "Min Load Current", "value": "10mA", "source": "datasheet", "page": 3, "quote": "guaranteed to regulate if the output current is greater than 10mA", "confidence": "page-cited"},
+    {"field": "Output Capacitor", "value": "22uF solid tantalum", "source": "datasheet", "page": 4, "quote": "The addition of  22 µF solid tantalum on the output will ensure stability for all operating conditions", "confidence": "page-cited"},
+    {"field": "PSRR", "value": "72dB@120Hz", "source": "library:otherProperty", "page": 3, "quote": "Ripple Rejection ... f =120Hz , C OUT = 22 µF Tantalum, I OUT  = 1A", "confidence": "library+cross-checked"},
+    {"field": "Vin max", "value": "15V", "source": "library:otherProperty", "page": 2, "confidence": "library+page-located"}
+  ],
+  "unverified": [
+    {"item": "ESR 稳定窗口", "reason": "manual specifies dielectric+value only; no ESR numeric range; library has no ESR field"},
+    {"item": "22uF tantalum || 100nF ceramic 的等效 ESR", "reason": "manual gives no criterion for this combination"}
+  ],
+  "derivation": {
+    "output_current_used_mA": 10.3,
+    "formula": "3.3V / (100Ω + 220Ω)",
+    "check": "≥ 10mA required by manual p3 Note 5"
+  }
+}

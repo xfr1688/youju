@@ -1,19 +1,21 @@
-# 版权与许可
+MIT License
 
-Copyright (C) 2026 李戎（GitHub: xfr1688）. All rights reserved.
+Copyright (c) 2026 李戎 (xfr1688)
 
-本项目以 **GNU Affero General Public License v3.0（AGPL-3.0）** 授权。
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-- 你可以自由学习、复现、修改、分发本项目的代码；
-- 但修改后的版本如果作为**网络服务**对外提供，必须以同样许可证开源；
-- **商业使用需另行书面授权**。
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-AGPL-3.0 完整文本：https://www.gnu.org/licenses/agpl-3.0.txt
-
----
-
-## 为什么不是 MIT
-
-MIT 允许任何人把代码改成闭源产品再分发，不需要回馈。
-本项目的方法体系（五本账、T0/T1/T2 证据分级、拒画机制）是作者的核心产出，
-采用 AGPL-3.0 可以在保持“评委可复现”的前提下，防止被整体搬走改名商用。
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

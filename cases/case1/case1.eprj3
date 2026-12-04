@@ -1,0 +1,63 @@
+{
+  "name": "case1",
+  "owner_uuid": "e3182b1fc6b640ddbe3b616f14191383",
+  "creator_uuid": "e3182b1fc6b640ddbe3b616f14191383",
+  "created_at": "2026-12-04 15:18:49",
+  "updated_at": "2026-12-04 15:18:49",
+  "modifier_uuid": "e3182b1fc6b640ddbe3b616f14191383",
+  "content": "",
+  "archive": false,
+  "cbb_project": 0,
+  "thumb": "",
+  "ticket": 1,
+  "g_ticket": 1,
+  "boards": [],
+  "block_symbol_attrs_groups": {},
+  "default_sheet": "cc1bb3d955ec695d",
+  "branch_uuid": "",
+  "pcb_count": 0,
+  "format": "folder",
+  "profile": {
+    "boards": {
+      "96427c6517c15070": {"uuid": "96427c6517c15070", "title": "Board1", "zIndex": 1}
+    },
+    "schematics": {
+      "42df5154146ab15d": {"uuid": "42df5154146ab15d", "name": "Schematic1", "board": "96427c6517c15070", "source": "", "version": "1796370016268", "updateTime": 1796370016268}
+    },
+    "sheets": {
+      "b60420196a67d911": {"uuid": "b60420196a67d911", "title": "P1", "schematic_uuid": "42df5154146ab15d", "zIndex": 1, "source": "", "version": "1796370016268", "updateTime": 1796370016268}
+    },
+    "pcbs": {
+      "21afe5e0c72c6414": {"uuid": "21afe5e0c72c6414", "title": "PCB1", "board": "96427c6517c15070", "parent_uuid": "", "source": "", "version": "1796369873099", "updateTime": 1796369873099}
+    },
+    "panels": {
+      "ad907cf09e501f9f": {"uuid": "ad907cf09e501f9f", "title": "Panel1", "zIndex": null}
+    },
+    "blockSymbols": {},
+    "owner": {"uuid": "e3182b1fc6b640ddbe3b616f14191383"},
+    "simSchematics": {},
+    "simulations": {}
+  },
+  "config": {
+    "defaultSheet": "cc1bb3d955ec695d",
+    "settings": {
+      "UNIVERSAL": {
+        "dataType": "UNIVERSAL",
+        "data": {
+          "allowLibRename": false,
+          "defaultNetName": false,
+          "wireMultipleNet": true,
+          "netFlagCrossLayerConnection": true,
+          "netLabelCrossPageConnection": true,
+          "busGenerateNetClass": true,
+          "relevanceDisplayRow": "SINGLE",
+          "relevanceBelongSchPage": "NAME",
+          "relevanceLocation": "ZONE",
+          "multipartCrossLayer": true,
+          "nonElectronicAddIntoBom": false,
+          "nonElectronicUpdatePcb": false
+        }
+      }
+    }
+  }
+}
