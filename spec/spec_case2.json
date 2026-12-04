@@ -1,0 +1,137 @@
+{
+  "schema": "youju/spec@0.1",
+  "generated_at": "2026-12-04",
+  "note": "案例2：eMMC153 编程器电源链三颗 IC。只写手册里能指到页的原句，查不到的进 unverified。",
+  "parts": [
+    {
+      "ref": "U1",
+      "lcsc": "C90061",
+      "mpn": "TPS562201DDCR",
+      "manufacturer": "TI",
+      "package": "TSOT-23-6",
+      "role": "5V -> 3.3V / 2A 同步降压",
+      "library_uuid": "0819f05c4eef4c71ace90d822a990e87",
+      "device_uuid": "b776d530620d47debdec45134a3ff8f9",
+      "symbol_uuid": "12f5d85a297d467a9f747e6ea1f54772",
+      "datasheet": {
+        "url": "https://www.ti.com/lit/ds/symlink/tps562201.pdf",
+        "sha256": "ef043fae4d60db38714854824ced891445604a52dca251faa0196031269e167b",
+        "bytes": 1691692,
+        "pages": 28
+      },
+      "pins": [
+        {"n": "1", "name": "GND", "dx": -50, "dy": 10},
+        {"n": "2", "name": "SW", "dx": -50, "dy": 0},
+        {"n": "3", "name": "VIN", "dx": -50, "dy": -10},
+        {"n": "4", "name": "VFB", "dx": 50, "dy": -10},
+        {"n": "5", "name": "EN", "dx": 50, "dy": 0},
+        {"n": "6", "name": "VBST", "dx": 50, "dy": 10}
+      ],
+      "params": [
+        {"field": "Vin range", "value": "4.5V~17V", "source": "datasheet", "page": 4, "quote": "VIN Supply input voltage 4.5 17 V", "confidence": "page-cited"},
+        {"field": "Vin abs max", "value": "19V", "source": "datasheet", "page": 4, "quote": "VIN, EN –0.3 19 V", "confidence": "page-cited"},
+        {"field": "Vbst abs max", "value": "25V", "source": "datasheet", "page": 4, "quote": "VBST –0.3 25 V", "confidence": "page-cited"},
+        {"field": "Sw abs max", "value": "-2V~19V", "source": "datasheet", "page": 4, "quote": "SW –2 19 V", "confidence": "page-cited"},
+        {"field": "Output Current", "value": "2A", "source": "library:otherProperty", "page": 7, "quote": "Output Current", "confidence": "library+page-located"},
+        {"field": "Switching Frequency", "value": "580kHz", "source": "datasheet", "page": 1, "quote": "• 580kHz switching frequency", "confidence": "page-cited"},
+        {"field": "Feedback Reference", "value": "0.768V", "source": "datasheet", "page": 13, "quote": "R1V 0.768 1 R2", "confidence": "page-cited-garbled"}
+      ],
+      "unverified": [
+        {"item": "环路补偿元件选型（L/C/RFF）", "reason": "D-CAP2 只需按手册公式给 L 与 C，但所需纹波/瞬态指标本项目未定义"}
+      ]
+    },
+    {
+      "ref": "U2",
+      "lcsc": "C56848",
+      "mpn": "TPS73701DCQR",
+      "manufacturer": "TI",
+      "package": "SOT-223-6",
+      "role": "3.3V -> 1.8V / 1A 可调 LDO",
+      "library_uuid": "0819f05c4eef4c71ace90d822a990e87",
+      "device_uuid": "8dfe556faa2c448889c3274338c2471a",
+      "symbol_uuid": "b24ded7770d647989e402baee78bcc83",
+      "datasheet": {
+        "url": "https://www.ti.com/lit/ds/symlink/tps737.pdf",
+        "sha256": "b12609fa0ae037a7c73b697b491de1034da568f5cb23bdd1cd20081e1cac4f85",
+        "bytes": 3356178,
+        "pages": 53
+      },
+      "pins": [
+        {"n": "1", "name": "IN", "dx": -50, "dy": 25},
+        {"n": "2", "name": "OUT", "dx": 50, "dy": 25},
+        {"n": "3", "name": "GND", "dx": -10, "dy": -35},
+        {"n": "4", "name": "FB", "dx": 50, "dy": 5},
+        {"n": "5", "name": "EN", "dx": -50, "dy": 5},
+        {"n": "6", "name": "EP", "dx": 10, "dy": -35}
+      ],
+      "params": [
+        {"field": "Vin range", "value": "2.2V~5.5V", "source": "datasheet", "page": 4, "quote": "VIN Input supply voltage 2.2 5.5 V", "confidence": "page-cited"},
+        {"field": "Vin abs max", "value": "6V", "source": "datasheet", "page": 4, "quote": "Input, VIN –0.3 6", "confidence": "page-cited"},
+        {"field": "Vout abs max", "value": "5.5V", "source": "datasheet", "page": 4, "quote": "Output, VOUT –0.3 5.5", "confidence": "page-cited"},
+        {"field": "Output Current", "value": "0~1A", "source": "datasheet", "page": 4, "quote": "IOUT Output current 0 1 A", "confidence": "page-cited"},
+        {"field": "Dropout Voltage", "value": "500mV max @1A (legacy silicon) / 250mV (new silicon)", "source": "datasheet", "page": 6, "quote": "VDO Dropout voltage(5) (VIN = VOUT(nom) - 0.1V) IOUT = 1A, legacy silicon 130 500 mV", "confidence": "page-cited"},
+        {"field": "Current Limit", "value": "1.05~2.2A", "source": "datasheet", "page": 6, "quote": "ICL Output current limit VOUT = 0.9 × VOUT(nom) 1.05 1.6 2.2 A", "confidence": "page-cited"},
+        {"field": "NR Capacitor Max", "value": "0.1uF", "source": "datasheet", "page": 18, "quote": "performance. Limit this capacitor to 0.1 µF.", "confidence": "page-cited"},
+        {"field": "Output Capacitor", "value": "1uF ceramic (ESR-insensitive)", "source": "datasheet", "page": 18, "quote": "1 µF", "confidence": "page-cited"}
+      ],
+      "unverified": [
+        {"item": "1.8V 分压电阻取值", "reason": "手册 VFB 基准需按具体 Rev 确认，本 spec 未绑定该页，画图前必须补"}
+      ]
+    },
+    {
+      "ref": "U3",
+      "lcsc": "C3235557",
+      "mpn": "TPS2116DRLR",
+      "manufacturer": "TI",
+      "package": "SOT-583-8",
+      "role": "VCCQ 电源二选一（3.3V / 1.8V）",
+      "library_uuid": "0819f05c4eef4c71ace90d822a990e87",
+      "device_uuid": "8592af79dc8f4a1d887640d6fd71120e",
+      "symbol_uuid": "63501f4e55df4533a5fb106996533d88",
+      "datasheet": {
+        "url": "https://www.ti.com/lit/ds/symlink/tps2116.pdf",
+        "sha256": "5babd88afb84e2e65c9c0da23b75f85758c0c730e34102a0fb746ac9573ed1d5",
+        "bytes": 2924080,
+        "pages": 25
+      },
+      "pins": [
+        {"n": "1", "name": "GND", "dx": -45, "dy": 15},
+        {"n": "2", "name": "VOUT", "dx": -45, "dy": 5},
+        {"n": "3", "name": "VIN1", "dx": -45, "dy": -5},
+        {"n": "4", "name": "PR1", "dx": -45, "dy": -15},
+        {"n": "5", "name": "MODE", "dx": 45, "dy": -15},
+        {"n": "6", "name": "VIN2", "dx": 45, "dy": -5},
+        {"n": "7", "name": "VOUT", "dx": 45, "dy": 5},
+        {"n": "8", "name": "ST", "dx": 45, "dy": 15}
+      ],
+      "params": [
+        {"field": "Vin range", "value": "1.6V~5.5V", "source": "datasheet", "page": 4, "quote": "VIN1, VIN2 Input Voltage 1.6 5.5 V", "confidence": "page-cited"},
+        {"field": "Vin abs max", "value": "6V", "source": "datasheet", "page": 4, "quote": "VIN1, VIN2 Input Voltage –0.3 6 V", "confidence": "page-cited"},
+        {"field": "Vout abs max", "value": "6V", "source": "datasheet", "page": 4, "quote": "VOUT Output Voltage –0.3 6 V", "confidence": "page-cited"},
+        {"field": "Control Pin range", "value": "0~5.5V", "source": "datasheet", "page": 4, "quote": "Control Pin Voltage 0 5.5 V", "confidence": "page-cited"},
+        {"field": "Max Current", "value": "2.5A", "source": "datasheet", "page": 4, "quote": "IMAX Maximum Current 2.5 A", "confidence": "page-cited"},
+        {"field": "PR1 logic", "value": "PR1 高选 VIN1，PR1 低选 VIN2", "source": "datasheet", "page": 3, "quote": "PR1 4 I Selects between VIN1 and VIN2. When PR1 is high VIN1 is selected, and when PR1 is low VIN2 is selected.", "confidence": "page-cited"},
+        {"field": "MODE logic", "value": "MODE 接 VIN1 = 优先级模式；上拉到外部电压 = 手动模式", "source": "datasheet", "page": 3, "quote": "MODE 5 I Device is put into Priority mode when MODE is tied to VIN1 and manual mode when MODE is pulled up to an external voltage.", "confidence": "page-cited"},
+        {"field": "Priority behavior", "value": "VIN1 掉电后切到 VIN2", "source": "datasheet", "page": 10, "quote": "priority mode prioritizes the supply connected to VIN1 and switches over to the secondary supply (VIN2) when VIN1 drops.", "confidence": "page-cited"}
+      ],
+      "topology_traps": [
+        {"item": "两个 VOUT 引脚（2 与 7）", "detail": "符号上分开画，网表里必须是同一网络；与 AMS1117 的 VOUT=pin2/pin4 同类坑"}
+      ],
+      "unverified": [
+        {"item": "VOUT 输出电容容值与 ESR", "reason": "手册恢复要求需按具体段落确认，本 spec 未绑定页码"},
+        {"item": "ST 引脚是否需要上拉", "reason": "开漏/推挽属性未在已取页码内确认"}
+      ]
+    }
+  ],
+  "chain": {
+    "VIN_5V": {"from": "USB-C 5V", "to": ["U1.VIN", "U1.EN"]},
+    "3V3": {"from": ["U1.SW 经电感"], "to": ["U2.IN", "U3.VIN1", "C_bulk"]},
+    "1V8": {"from": ["U2.OUT"], "to": ["U3.VIN2"]},
+    "VCCQ": {"from": ["U3.VOUT(2,7)"], "to": ["eMMC VCCQ"]},
+    "GND": {"to": ["U1.GND", "U2.GND/EP", "U3.GND"]}
+  },
+  "open_decisions": [
+    {"item": "PR1 由谁驱动（GPIO 还是跳线）", "impact": "决定 MODE 是接 VIN1（自动优先级）还是外部上拉（手动），两种画法完全不同", "decided": "手动模式 + 跳线 JP1（编程器需人工选 VCCQ）"},
+    {"item": "3V3 的功率电感与输出电容取值", "impact": "D-CAP2 需要具体 L/C", "decided": "不猜，图上标记未验证占位"}
+  ]
+}
