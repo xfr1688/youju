@@ -11,11 +11,11 @@
 ## 三步跑通（怎么用、怎么测）
 
 ```powershell
-# 1. 开工程（唯一权威副本）
-D:\lceda-pro\lceda-pro.exe open --path E:\Code\youju_run\case1.eprj3 --headless true
+# 1. 开工程（唯一权威副本，必须 --headless true）
+lceda-pro open --path E:\Code\youju_run\case1.eprj3 --headless true
 
-# 2. 画图 + ERC + 取网表 + 出图（把上一步的 sessionId 填进去）
-D:\lceda-pro\lceda-pro.exe invoke --session <sessionId> --ext-uuid eda --code-file E:\Code\youju_run\build_case1.js --timeout 400000
+# 2. 画图 + ERC + 取网表 + 出图（sessionId 填上一步返回值）
+lceda-pro invoke --session <sessionId> --ext-uuid builtin64cb04221b36f19b0d39f468a --code-file E:\Code\youju_run\build_case1.js --timeout 400000
 
 # 3. 证据绑定（纯本地，不需要 EDA）
 pwsh -NoProfile -File E:\Code\youju_run\bind.ps1
@@ -25,10 +25,20 @@ pwsh -NoProfile -File E:\Code\youju_run\bind.ps1
 
 | 步骤 | 通过条件 |
 |---|---|
-| 2 | 返回 `drc: []`、`drcPassed: true`、`netlistBytes: 6079`、`renderSize: 24784` |
-| 2 | 磁盘长出 `sch/Schematic1/P1.esch2`（271,013 B）、`netlist.txt`（6,705 B）、`case1.svg`（24,784 B） |
+| 2 | 返回 `drc: []`、`drcPassed: true`、`netlistSaved: true`、`svgSaved: true` |
+| 2 | 磁盘长出 `sch/Schematic1/P1.esch2`（约 271 KB）、`netlist.txt`（6,705 B）、`case1.svg`（24,784 B） |
 | 3 | 输出 `T0 11% / T1 67% / T2 22% (n=9)`，`pass 7 / fail 0` |
 | 3 | 生成 `binding.json`（4,135 B）与 `report.md`（1,043 B） |
+
+**重跑一次，两份输出必须对上（否则说明有隐藏随机源）：**
+
+| 产物 | 判定 | 稳定值 |
+|---|---|---|
+| `netlist.txt` | 逐字节一致 | `sha256 fb75cdb75379…cd6081` |
+| `report.md` | 逐字节一致 | `sha256 d6f21e0860dd…a9b45b61` |
+| `case1.svg` | 去 `id` 后一致 | `sha256 4bfd0c3c766b…4dbc876` |
+
+SVG 原始字节每次不同：`renderRegion` 给每个图元生成的 `id` 是随机 16 位十六进制（如 `a1e016e810c6d44e-e3`），几何 `points`、样式、坐标、文字全部稳定。连续两次渲染 361 个 token 中 112 个不同，全部落在 `id=` 上。所以**裸 SVG 字节数不能当证据**，对外只报「网表 sha256 + 归一化 SVG sha256」。
 
 所有证据数字以 **commit + sha256 + bytes** 三件套为准（见 `youju_run/manifest.json`），不再写裸字节数。
 
@@ -75,6 +85,7 @@ AI 负责拆需求、算账、选料、读手册核对、画图与纠错；**Lay
 | **原理图可直出图像** | `renderRegion({projectId,schematicName,pageName,region,width,format})` → png 53,025 B / svg 24,784 B |
 | **案例 1：6 器件真走线 + ERC 0** | 四网成员与设计一致，网表 6,705 B（文件） |
 | **证据绑定表可验** | `binding.json` + `report.md` + 覆盖率，7 条参数全部在网表上找到对应引脚 |
+| **链路可复现** | 网表 / report.md 逐字节稳定，SVG 去 id 后稳定（见上表稳定值） |
 
 ### 未验证 / 已知缺口
 
@@ -83,14 +94,15 @@ AI 负责拆需求、算账、选料、读手册核对、画图与纠错；**Lay
 - 应力核查（IR-Drop / 载流温升 / 降额）未实现；
 - 拒画机制未做成“一行命令、两次输出逐字节一致”的演示；
 - **综合库在 headless 会话内不可编程**（详见 `docs/api-facts.md` §5）：外部库 `.elibz2` 只能解析、不能装载；
-- 首屏图与 PNG 需网页上传（矢量/二进制不支持 MCP 提交）。
+- PNG 位图首屏图仍需网页上传（SVG 为纯文本，已入仓 `docs/cases/case1-schematic.svg`）。
 
-## 四个复现坑
+## 五个复现坑
 
 1. `open --path` 必须指向 `.eprj3` 文件，给目录报 `INVALID_ARGS`。
-2. 裸 `open --headless true` 会话里源数据接口不可用（60 s 超时）。
+2. `open` 必须带 `--headless true`；不带会开一个可见窗口并占住工程，后续写盘全被拒。
 3. **不要用 `createProject`**：落盘但会话不认。用 `open --path`。
-4. `open --path` 后文档树有延迟，要轮询 `schematic.page` 非空；ERC 前必须 `save()` 且必须先 `openDocument`。
+4. `invoke` 必须带 `--ext-uuid builtin64cb04221b36f19b0d39f468a`；漏了就退化成“独立脚本权限”，写盘报 `错误：未启用扩展和独立脚本的外部交互权限！`，而 **CLI 依旧回 `ok:true`**（它只说代码跑完了）。
+5. `open --path` 后文档树有延迟，要轮询 `schematic.page` 非空；ERC 前必须 `save()` 且必须先 `openDocument`。
 
 ### 副本治理
 
@@ -105,7 +117,7 @@ AI 负责拆需求、算账、选料、读手册核对、画图与纠错；**Lay
 | 阶段 | 交付 |
 |---|---|
 | W1 | 图页活动化 + ERC 语义测清 ✅ |
-| W2 | 案例 1 ERC 0 ✅；`spec.json` ✅；图像直出 ✅；证据绑定 ✅ |
+| W2 | 案例 1 ERC 0 ✅；`spec.json` ✅；图像直出 ✅；证据绑定 ✅；复现基准 ✅ |
 | W3 | 拒画演示（一行命令、输出一致）+ 引脚级等价性检查 |
 | W4 | 五本账与选型 A/B 落盘 |
 | W5–W6 | 案例 2：真实板反演（eMMC153 编程器电源链） |
