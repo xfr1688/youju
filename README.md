@@ -8,41 +8,73 @@
 
 **#嘉立创EDA AI生态热身赛**
 
-## 三步跑通（怎么用、怎么测）
+## 一条命令跑通
 
 ```powershell
-# 1. 开工程（唯一权威副本，必须 --headless true）
-lceda-pro open --path E:\Code\youju_run\case1.eprj3 --headless true
-
-# 2. 画图 + ERC + 取网表 + 出图（sessionId 填上一步返回值）
-lceda-pro invoke --session <sessionId> --ext-uuid builtin64cb04221b36f19b0d39f468a --code-file E:\Code\youju_run\build_case1.js --timeout 400000
-
-# 3. 证据绑定（纯本地，不需要 EDA）
-pwsh -NoProfile -File E:\Code\youju_run\bind.ps1
+pwsh -NoProfile -File E:\Code\youju_run\run.ps1
 ```
 
-**看什么算通过：**
+它自己干：清残留会话 → 从 496 B 种子重建工程 → 画图/ERC/网表/SVG → 证据绑定 → 对三个基准值自检。全绿输出：
 
-| 步骤 | 通过条件 |
-|---|---|
-| 2 | 返回 `drc: []`、`drcPassed: true`、`netlistSaved: true`、`svgSaved: true` |
-| 2 | 磁盘长出 `sch/Schematic1/P1.esch2`（约 271 KB）、`netlist.txt`（6,705 B）、`case1.svg`（24,784 B） |
-| 3 | 输出 `T0 11% / T1 67% / T2 22% (n=9)`，`pass 7 / fail 0` |
-| 3 | 生成 `binding.json`（4,135 B）与 `report.md`（1,043 B） |
+```
+OK   工程已重置为种子（496 B）
+OK   ERC 0 / 网表 6055 字符 / SVG 24784 B
+OK   绑定 7/9 PASS  覆盖 T0 11% / T1 67% / T2 22%  (n=9)
+OK   netlist.txt(normalized)  a97c218d72f4…167c06
+OK   report.md                d6f21e0860dd…b45b61
+OK   case1.svg(normalized)    4bfd0c3c766b…bc876
+```
 
-**重跑一次，两份输出必须对上（否则说明有隐藏随机源）：**
+退出码 0 = 通过。拆开的三步 / 故障对照表见 [`docs/USAGE.md`](docs/USAGE.md)。
 
-| 产物 | 判定 | 稳定值 |
+## 拒画：算不出来，就不画
+
+这是「有据」与其他 AI 画图工具的根本区别。闸门先拿需求去撞规格书，每条结论都引到页码：
+
+```powershell
+# ① 24V 输入 -> AMS1117 的 15V 上限撞墙，退出码 3
+pwsh -NoProfile -File tools\design.ps1 -Request '{"vin":"24V","vout":"3.3V","iout":"0.5A"}'
+
+# ② 问 ESR -> 手册没有 ESR 区间，拒答，退出码 4
+pwsh -NoProfile -File tools\design.ps1 -Request '{"vin":"5V","vout":"3.3V","iout":"0.5A"}' -Question 'ESR 稳定窗口'
+
+# ③ 5V/0.5A -> 放行，一路画到 ERC 0，退出码 0
+pwsh -NoProfile -File tools\design.ps1 -Request '{"vin":"5V","vout":"3.3V","iout":"0.5A"}'
+```
+
+拒画时的输出（截）：
+
+```text
+[BLOCK] VIN_MAX   要求 vin <= 15V，实际 24V
+        证据 Vin max = 15V  (page 2, library+page-located)
+summary   pass=3 block=1 skip=0 refuse=0
+结论  拒画：设计需求与本器件规格冲突，不生成原理图。
+
+命令: gate 退出码 3 -> 不进入画图阶段
+原理图未改动: True  (6aa948de886f…2a5aaac3)
+```
+
+拒答时的输出（截）：
+
+```text
+[REFUSE] QUESTION  「ESR 稳定窗口」不报数字
+        理由 manual specifies dielectric+value only; no ESR numeric range; library has no ESR field
+结论  拒答：该参数无出处，不报数字、不据此画图。
+```
+
+**硬指标**：退出码非 0（3 / 4）；同一个请求连跑两次，输出逐字节一致（已验）；闸不过时 `P1.esch2` 的 sha256 与 mtime 不变（已验）。
+
+## 重跑一次，哪些数应该对上
+
+| 产物 | 稳定到哪一层 | 归一化后基准 |
 |---|---|---|
-| `netlist.txt` | 逐字节一致 | `sha256 fb75cdb75379…cd6081` |
-| `report.md` | 逐字节一致 | `sha256 d6f21e0860dd…a9b45b61` |
-| `case1.svg` | 去 `id` 后一致 | `sha256 4bfd0c3c766b…4dbc876` |
+| `netlist.txt` | 剥离编辑器内部的 `Unique ID` 后一致 | `a97c218d72f42ec3d9d08f8e429068923a3dd35ecbf0d45ca8071e1d09167c06` |
+| `report.md` | 全文逐字节 | `d6f21e0860ddd59a2e6844da64a35fa2324a8d1c9973d0ecb4d4a5c5a9b45b61` |
+| `case1.svg` | 去图元 `id=` 后一致 | `4bfd0c3c766bf2be0a1ce29bc214697daef9c735a4efaddbdd5b17b1d4dbc876` |
 
-SVG 原始字节每次不同：`renderRegion` 给每个图元生成的 `id` 是随机 16 位十六进制（如 `a1e016e810c6d44e-e3`），几何 `points`、样式、坐标、文字全部稳定。连续两次渲染 361 个 token 中 112 个不同，全部落在 `id=` 上。所以**裸 SVG 字节数不能当证据**，对外只报「网表 sha256 + 归一化 SVG sha256」。
+**不剥离会怎样**：`netlist.txt` 在 6,705 / 6,681 B 之间交替，`case1.svg` 每次哈希都不同。两者都已定位到具体字段，不是玄学：`Unique ID` 是编辑器异步分配的实例编号（`gge1..gge6` 或空），SVG 的 `id` 是随机十六进制。详见 [`docs/finding-netlist-determinism.md`](docs/finding-netlist-determinism.md)。
 
-所有证据数字以 **commit + sha256 + bytes** 三件套为准（见 `youju_run/manifest.json`），不再写裸字节数。
-
-详见 [`docs/USAGE.md`](docs/USAGE.md)。
+所有证据数字以 **commit + sha256 + bytes** 三件套为准，不写裸字节数。
 
 ## 这是什么
 
@@ -83,18 +115,19 @@ AI 负责拆需求、算账、选料、读手册核对、画图与纠错；**Lay
 | 程序化画图 + 真走线 | 引脚绝对坐标来自 `getAllPinsByPrimitiveId`，不用猜符号几何 |
 | ERC 语义已测清 | 八组合矩阵，含 `strict=false` 把悬空脚当成 `true` 的坑 |
 | **原理图可直出图像** | `renderRegion({projectId,schematicName,pageName,region,width,format})` → png 53,025 B / svg 24,784 B |
-| **案例 1：6 器件真走线 + ERC 0** | 四网成员与设计一致，网表 6,705 B（文件） |
+| **案例 1：6 器件真走线 + ERC 0** | 四网成员与设计一致，网表归一化后 sha 恒定 |
 | **证据绑定表可验** | `binding.json` + `report.md` + 覆盖率，7 条参数全部在网表上找到对应引脚 |
-| **链路可复现** | 网表 / report.md 逐字节稳定，SVG 去 id 后稳定（见上表稳定值） |
+| **拒画 / 拒答可验** | 退出码 3 / 4，两次输出逐字节一致，原理图 sha 与 mtime 不变 |
+| **链路可复现** | 从 496 B 种子重建，网表 / report / SVG 三项归一化基准恒定 |
 
 ### 未验证 / 已知缺口
 
 - **ESR 稳定窗口未验证**（手册只限定钽 22µF，无 ESR 数值区间，库无 ESR 字段）；
 - 输入侧用 `VIN` 符号替代 USB-C 座；
 - 应力核查（IR-Drop / 载流温升 / 降额）未实现；
-- 拒画机制未做成“一行命令、两次输出逐字节一致”的演示；
+- 拒画目前只挂了 4 条规则（`Vin max` / `Output Current` / `Min Load` / `Dropout`），扩到多器件需补 spec；
 - **综合库在 headless 会话内不可编程**（详见 `docs/api-facts.md` §5）：外部库 `.elibz2` 只能解析、不能装载；
-- PNG 位图首屏图仍需网页上传（SVG 为纯文本，已入仓 `docs/cases/case1-schematic.svg`）。
+- PNG 位图首屏图仍需网页上传（SVG 为纯文本，已入仓）。
 
 ## 五个复现坑
 
@@ -102,14 +135,14 @@ AI 负责拆需求、算账、选料、读手册核对、画图与纠错；**Lay
 2. `open` 必须带 `--headless true`；不带会开一个可见窗口并占住工程，后续写盘全被拒。
 3. **不要用 `createProject`**：落盘但会话不认。用 `open --path`。
 4. `invoke` 必须带 `--ext-uuid builtin64cb04221b36f19b0d39f468a`；漏了就退化成“独立脚本权限”，写盘报 `错误：未启用扩展和独立脚本的外部交互权限！`，而 **CLI 依旧回 `ok:true`**（它只说代码跑完了）。
-5. `open --path` 后文档树有延迟，要轮询 `schematic.page` 非空；ERC 前必须 `save()` 且必须先 `openDocument`。
+5. 同一工程上有两个活会话时，第二个报 `EXECUTION_ERROR: 获取所有器件失败`；`run.ps1` 第 0 步已自动清。
 
 ### 副本治理
 
 同一个 fixture 被多次 open/写入会出现“三份文件、三个字节数”。规矩：
 
-- 仓库内 `cases/case1/` 只留 496 B 的 `.eprj3` 模板；
-- 画图只在**一个**工作目录（`E:\Code\youju_run`）进行，用完弃；
+- 仓库内 `cases/case1/` 只留 496 B 的 `.eprj3` 模板；工作目录用 `seed/case1.eprj3` 作为只读种子，每跑一次从它重建；
+- 画图只在**一个**工作目录（`E:\Code\youju_run`）进行；
 - 证据一律 `commit + sha256 + bytes`，不写裸字节数。
 
 ## 路线图
@@ -118,7 +151,7 @@ AI 负责拆需求、算账、选料、读手册核对、画图与纠错；**Lay
 |---|---|
 | W1 | 图页活动化 + ERC 语义测清 ✅ |
 | W2 | 案例 1 ERC 0 ✅；`spec.json` ✅；图像直出 ✅；证据绑定 ✅；复现基准 ✅ |
-| W3 | 拒画演示（一行命令、输出一致）+ 引脚级等价性检查 |
+| W3 | 拒画演示 ✅（退出码 3/4 + 输出一致 + 不动图）；引脚级等价性报告 ⏳ |
 | W4 | 五本账与选型 A/B 落盘 |
 | W5–W6 | 案例 2：真实板反演（eMMC153 编程器电源链） |
 | W7–W8 | 应力核查 + Layout 约束单 |
