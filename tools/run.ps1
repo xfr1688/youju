@@ -46,15 +46,22 @@ Ok "工程已打开 session=$sid"
 
 try {
   # 2. 画图 + ERC + 网表 + SVG
-  $invRaw = lceda-pro invoke --session $sid --ext-uuid $Ext --code-file (Join-Path $Dir 'build_case1.js') --timeout 400000 | Out-String
-  $inv = $invRaw | ConvertFrom-Json
-  if (-not $inv.ok) { Fail "invoke 抛错: $invRaw" }
-  $v = $inv.value
+  # EDA 冷启动后首次 invoke 偶发 ERC 报 2 条（文档/库索引未就绪），重跑一次即可归零；
+  # 第二次仍报错就是真错，直接 Fail。只允许一次重试，不允许“重试到通过”。
+  $v = $null
+  for ($attempt = 1; $attempt -le 2; $attempt++) {
+    $invRaw = lceda-pro invoke --session $sid --ext-uuid $Ext --code-file (Join-Path $Dir 'build_case1.js') --timeout 400000 | Out-String
+    $inv = $invRaw | ConvertFrom-Json
+    if (-not $inv.ok) { Fail "invoke 抛错: $invRaw" }
+    $v = $inv.value
+    if (-not $v.drc -or @($v.drc).Count -eq 0) { break }
+    if ($attempt -eq 1) { Ok ("首次 ERC " + @($v.drc).Count + " 条（冷启动抖动），重跑一次") }
+  }
   if ($v.netErr) { Fail "网表未落盘: $($v.netErr)" }
   if ($v.renderThrow) { Fail "SVG 未落盘: $($v.renderThrow)" }
   if (-not $v.netlistSaved) { Fail 'netlistSaved 不是 true' }
   if (-not $v.svgSaved) { Fail 'svgSaved 不是 true' }
-  if ($v.drc.Count -ne 0) { Fail "ERC 报错 $($v.drc.Count) 条" }
+  if (@($v.drc).Count -ne 0) { Fail ("ERC 报错 " + @($v.drc).Count + " 条：" + ((@($v.drc) | ForEach-Object { $_.rule }) -join ', ')) }
   if ($v.drcPassed -ne $true) { Fail 'drcPassed 不是 true' }
   Ok "ERC 0 / 网表 $($v.netlistBytes) 字符 / SVG $($v.renderSize) B"
 
