@@ -16,7 +16,8 @@ $nl = Join-Path $Dir 'case2_netlist.txt'
 $png = Join-Path $Dir 'case2_full.png'
 if (-not (Test-Path $eprj)) { Fail "找不到工程 $eprj" }
 
-$alive = (lceda-pro session list | Out-String | ConvertFrom-Json).value | Where-Object { $_.status -eq 'alive' }
+# 只清理 CLI 自己开的残留会话，不碰用户在 GUI 里手动开的窗口
+$alive = (lceda-pro session list | Out-String | ConvertFrom-Json).value | Where-Object { $_.status -eq 'alive' -and $_.origin -eq 'cli' }
 foreach ($s in $alive) { lceda-pro session close --session $s.sessionId --destroy true | Out-Null; Ok "清掉残留会话 $($s.sessionId)" }
 
 $headlessFlag = if ($Visible) { 'false' } else { 'true' }
@@ -110,7 +111,7 @@ Ok "seat png $((Get-Item (Join-Path $Dir 'case2_seat.png')).Length) B"
 if (Test-Path (Join-Path $Dir 'case2_seat_nc.png')) { Ok "seat-nc png $((Get-Item (Join-Path $Dir 'case2_seat_nc.png')).Length) B" }
 
 if ($Visible) {
-  Ok '前台窗口保持打开（session ' + $sid + '），可直接在 EDA 里看图纸'
+  Ok ('前台窗口保持打开（session ' + $sid + '），可直接在 EDA 里看图纸')
 } else {
   lceda-pro session close --session $sid --destroy true | Out-Null
 }
