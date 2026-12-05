@@ -71,6 +71,18 @@ if ($v3.drcTotal -ne 0) { Fail ("打叉后 ERC 仍有 " + $v3.drcTotal + " 条�
 Ok "打叉后 ERC 0 条（悬空告警已清零）"
 if (-not $v3.pngSaved) { Fail '打叉版渲染未保存' }
 
+# --- 第三段半：模块框 + 框底居中标题 ---
+$js4 = Join-Path $Dir 'build_boxes2.js'
+if (-not (Test-Path $js4)) { Fail "找不到 $js4" }
+$inv4Raw = lceda-pro invoke --session $sid --ext-uuid $Ext --code-file $js4 --timeout $InvTimeout | Out-String
+$inv4 = $inv4Raw | ConvertFrom-Json
+if (-not $inv4.ok) { Fail "加框 invoke 抛错: $inv4Raw" }
+$v4 = $inv4.value
+if ($v4.fail) { Fail "加框脚本内部失败: $($v4.fail)" }
+if ($v4.errs -and @($v4.errs).Count -gt 0) { Fail ("加框报错: " + (@($v4.errs) -join ' | ')) }
+if ($v4.drc -ne 0) { Fail ("加框后 ERC " + $v4.drc + " 条") }
+Ok ("模块框 " + @($v4.boxes).Count + " 个 / 电源链 " + $v4.chainBytes + " B / 座子 " + $v4.seatBytes + " B")
+
 # --- 网表逐脚比对（12 网络）---
 $net = Get-Content (Join-Path $Dir 'case2_seat_netlist.txt') -Raw -Encoding UTF8
 $expect = [ordered]@{
