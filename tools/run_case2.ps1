@@ -1,6 +1,7 @@
 param(
   [string]$Dir = 'E:\Code\case2_work',
-  [string]$Ext = 'builtin64cb04221b36f19b0d39f468a'
+  [string]$Ext = 'builtin64cb04221b36f19b0d39f468a',
+  [int]$InvTimeout = 120000
 )
 $ErrorActionPreference = 'Stop'
 function Fail($m) { Write-Host "FAIL: $m" -ForegroundColor Red; exit 1 }
@@ -22,7 +23,7 @@ if (-not $open.ok) { Fail "open 失败: $openRaw" }
 $sid = $open.value.sessionId
 Ok "工程已打开 session=$sid"
 
-$invRaw = lceda-pro invoke --session $sid --ext-uuid $Ext --code-file $js --timeout 300000 | Out-String
+$invRaw = lceda-pro invoke --session $sid --ext-uuid $Ext --code-file $js --timeout $InvTimeout | Out-String
 $inv = $invRaw | ConvertFrom-Json
 if (-not $inv.ok) { Fail "invoke 抛错: $invRaw" }
 $v = $inv.value
