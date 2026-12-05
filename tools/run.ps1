@@ -9,11 +9,11 @@ function Fail($m) { Write-Host "FAIL: $m" -ForegroundColor Red; exit 1 }
 function Ok($m) { Write-Host "OK   $m" -ForegroundColor Green }
 
 # 期望基准
-# 2026-12-06 重算：EDA 升到 4.1.126 后 SVG 里的 pattern 编号从 1..6 变成 2..7，
-# 归一化规则相应加强（同时抹掉 id 与 pattern 编号），新基准已连跑两次一致。
-$EXP_NET = 'a97c218d72f42ec3d9d08f8e429068923a3dd35ecbf0d45ca8071e1d09167c06'
-$EXP_REP = 'd6f21e0860ddd59a2e6844da64a35fa2324a8d1c9973d0ecb4d4a5c5a9b45b61'
-$EXP_SVG = '3c974b1a61242be784d18a1f5e94019dad9caa3c1f2d3d14390cf3da4121e894'
+# 2026-12-06 重算：案例 1 改为模块框版（网络标签连接），拓扑未变但坐标全换，三项基准随之更新，
+# 新基准已连跑两次逐字节一致。SVG 另需抹掉 id 与 shapeFillStylePattern 两处随机源。
+$EXP_NET = 'bdb251e4db9b9f0739cdb30cadbf0c66c7a4f014676835a844bf921dcee17d45'
+$EXP_REP = '18d1a09b634996d08c371dead865e4cfc835b3a8775987163e202e21eb5c74eb'
+$EXP_SVG = '044e0badb35ad62b2dd597fb8ff878ae8428a2e9190ddd5cb602de03c5c2890c'
 
 $eprj = Join-Path $Dir 'case1.eprj3'
 $seed = Join-Path $Dir 'seed\case1.eprj3'
