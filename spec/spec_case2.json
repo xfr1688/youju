@@ -1,7 +1,7 @@
 {
-  "schema": "youju/spec@0.1",
-  "generated_at": "2026-12-04",
-  "note": "案例2：eMMC153 编程器电源链三颗 IC。只写手册里能指到页的原句，查不到的进 unverified。",
+  "schema": "youju/spec@0.2",
+  "generated_at": "2026-12-05",
+  "note": "案例2：eMMC153 编程器电源链三颗 IC。元件值一律取自手册推荐表并标页码；查不到的不写值，进 open_items。",
   "parts": [
     {
       "ref": "U1",
@@ -28,16 +28,28 @@
         {"n": "6", "name": "VBST", "dx": 50, "dy": 10}
       ],
       "params": [
-        {"field": "Vin range", "value": "4.5V~17V", "source": "datasheet", "page": 4, "quote": "VIN Supply input voltage 4.5 17 V", "confidence": "page-cited"},
-        {"field": "Vin abs max", "value": "19V", "source": "datasheet", "page": 4, "quote": "VIN, EN –0.3 19 V", "confidence": "page-cited"},
-        {"field": "Vbst abs max", "value": "25V", "source": "datasheet", "page": 4, "quote": "VBST –0.3 25 V", "confidence": "page-cited"},
-        {"field": "Sw abs max", "value": "-2V~19V", "source": "datasheet", "page": 4, "quote": "SW –2 19 V", "confidence": "page-cited"},
-        {"field": "Output Current", "value": "2A", "source": "library:otherProperty", "page": 7, "quote": "Output Current", "confidence": "library+page-located"},
-        {"field": "Switching Frequency", "value": "580kHz", "source": "datasheet", "page": 1, "quote": "• 580kHz switching frequency", "confidence": "page-cited"},
-        {"field": "Feedback Reference", "value": "0.768V", "source": "datasheet", "page": 13, "quote": "R1V 0.768 1 R2", "confidence": "page-cited-garbled"}
+        {"field": "Vin range", "value": "4.5V~17V", "page": 4, "quote": "VIN Supply input voltage 4.5 17 V", "confidence": "page-cited"},
+        {"field": "Vin abs max", "value": "19V", "page": 4, "quote": "VIN, EN –0.3 19 V", "confidence": "page-cited"},
+        {"field": "Vbst abs max", "value": "25V", "page": 4, "quote": "VBST –0.3 25 V", "confidence": "page-cited"},
+        {"field": "Sw abs max", "value": "-2V~19V", "page": 4, "quote": "SW –2 19 V", "confidence": "page-cited"},
+        {"field": "Switching Frequency", "value": "580kHz", "page": 1, "quote": "580kHz switching frequency", "confidence": "page-cited"},
+        {"field": "Feedback Reference", "value": "0.768V", "page": 13, "quote": "VOUT = 0.768 x (1 + R1/R2)", "confidence": "page-cited"},
+        {"field": "Max duty cycle", "value": "75%", "page": 17, "quote": "maximum recommended operating duty cycle is 75%", "confidence": "page-cited"}
       ],
-      "unverified": [
-        {"item": "环路补偿元件选型（L/C/RFF）", "reason": "D-CAP2 只需按手册公式给 L 与 C，但所需纹波/瞬态指标本项目未定义"}
+      "design_values": [
+        {"item": "R1 (VOUT->VFB)", "value": "33.2k", "tolerance": "1%", "page": 13, "table": "Table 7-2 Recommended Component Values, VOUT=3.3V row", "lcsc": "C6738226", "mpn": "AF0603FR-0733K2L", "package": "0603"},
+        {"item": "R2 (VFB->GND)", "value": "10.0k", "tolerance": "1%", "page": 13, "table": "Table 7-2 VOUT=3.3V row", "lcsc": "C25804", "mpn": "0603WAF1002T5E", "package": "0603"},
+        {"item": "L1", "value": "3.3uH (min 3.3 / typ 3.3 / max 4.7)", "page": 13, "table": "Table 7-2 VOUT=3.3V row", "lcsc": "C39846655", "mpn": "XRIM322512S3R3MBCA", "package": "1210", "note": "3.3uH +-20%, 额定 2.9A, 饱和 3.7A, DCR 75mR"},
+        {"item": "Cout (C7+C8)", "value": "2 x 22uF (手册要求合计 20~68uF)", "page": 13, "table": "Table 7-2 VOUT=3.3V row", "lcsc": "C21243072", "mpn": "GCG32EC71E226KE01K", "package": "1210 X7S 25V"},
+        {"item": "Cin (C1)", "value": "10uF ceramic", "page": 14, "quote": "TI recommends a ceramic capacitor over 10 uF for the decoupling capacitor", "lcsc": "C19702"},
+        {"item": "Cin 高频 (C2)", "value": "0.1uF optional", "page": 14, "quote": "An additional 0.1-uF capacitor (C3) from pin 3 to ground is optional", "lcsc": "C14663"},
+        {"item": "Cbst (C3)", "value": "0.1uF ceramic, VBST-SW", "page": 14, "quote": "A 0.1-uF ceramic capacitor must be connected between the VBST to SW pin for proper operation", "lcsc": "C14663"}
+      ],
+      "computed": [
+        {"item": "VOUT 核算", "expr": "0.768 x (1 + 33.2/10.0)", "result": "3.318V", "verdict": "在 3.3V 的 1% 容差内"}
+      ],
+      "traps": [
+        {"item": "EN 未定义分压", "detail": "本图 EN 直接接 5V(p4 abs max 19V)，手册 Figure 7-1 用 R3=10.0k；直连合法但无缓启动控制"}
       ]
     },
     {
@@ -65,17 +77,23 @@
         {"n": "6", "name": "EP", "dx": 10, "dy": -35}
       ],
       "params": [
-        {"field": "Vin range", "value": "2.2V~5.5V", "source": "datasheet", "page": 4, "quote": "VIN Input supply voltage 2.2 5.5 V", "confidence": "page-cited"},
-        {"field": "Vin abs max", "value": "6V", "source": "datasheet", "page": 4, "quote": "Input, VIN –0.3 6", "confidence": "page-cited"},
-        {"field": "Vout abs max", "value": "5.5V", "source": "datasheet", "page": 4, "quote": "Output, VOUT –0.3 5.5", "confidence": "page-cited"},
-        {"field": "Output Current", "value": "0~1A", "source": "datasheet", "page": 4, "quote": "IOUT Output current 0 1 A", "confidence": "page-cited"},
-        {"field": "Dropout Voltage", "value": "500mV max @1A (legacy silicon) / 250mV (new silicon)", "source": "datasheet", "page": 6, "quote": "VDO Dropout voltage(5) (VIN = VOUT(nom) - 0.1V) IOUT = 1A, legacy silicon 130 500 mV", "confidence": "page-cited"},
-        {"field": "Current Limit", "value": "1.05~2.2A", "source": "datasheet", "page": 6, "quote": "ICL Output current limit VOUT = 0.9 × VOUT(nom) 1.05 1.6 2.2 A", "confidence": "page-cited"},
-        {"field": "NR Capacitor Max", "value": "0.1uF", "source": "datasheet", "page": 18, "quote": "performance. Limit this capacitor to 0.1 µF.", "confidence": "page-cited"},
-        {"field": "Output Capacitor", "value": "1uF ceramic (ESR-insensitive)", "source": "datasheet", "page": 18, "quote": "1 µF", "confidence": "page-cited"}
+        {"field": "Vin range", "value": "2.2V~5.5V", "page": 4, "quote": "VIN Input supply voltage 2.2 5.5 V", "confidence": "page-cited"},
+        {"field": "Vin abs max", "value": "6V", "page": 4, "confidence": "page-cited"},
+        {"field": "Output Current", "value": "0~1A", "page": 4, "confidence": "page-cited"},
+        {"field": "VFB reference (DCQ)", "value": "1.204V typ (min 1.198 / max 1.210)", "page": 6, "quote": "VFB Internal reference (DCQ package) TJ=25C 1.198 1.204 1.21 V", "confidence": "page-cited"},
+        {"field": "Dropout", "value": "500mV max @1A legacy / 250mV new silicon", "page": 6, "confidence": "page-cited"},
+        {"field": "Current Limit", "value": "1.05~2.2A", "page": 6, "confidence": "page-cited"},
+        {"field": "Cout minimum", "value": "1.0uF", "page": 3, "quote": "A 1.0-uF or larger capacitor of any type is required for stability", "confidence": "page-cited"}
       ],
-      "unverified": [
-        {"item": "1.8V 分压电阻取值", "reason": "手册 VFB 基准需按具体 Rev 确认，本 spec 未绑定该页，画图前必须补"}
+      "design_values": [
+        {"item": "R1 (VOUT->FB)", "value": "28.0k", "tolerance": "1%", "page": 18, "table": "Standard 1% Resistor Values for Common Output Voltages, VOUT=1.8V column", "lcsc": "C6961687", "mpn": "RC0402FR-7W28KL", "package": "0402", "note": "库里 28.0k 只有 0402，与其余 0603 混封装"},
+        {"item": "R2 (FB->GND)", "value": "56.2k", "tolerance": "1%", "page": 18, "table": "同上表 VOUT=1.8V column", "lcsc": "C859450", "mpn": "RE0603FRE0756K2L", "package": "0603"},
+        {"item": "Cout (C10)", "value": "10uF (手册下限 1.0uF)", "page": 3, "lcsc": "C19702"},
+        {"item": "Cin (C9)", "value": "10uF", "page": 20, "quote": "Optional input capacitor. May improve source impedance, noise, or PSRR", "lcsc": "C19702"},
+        {"item": "CFB", "value": "optional 10nF (未画)", "page": 20, "quote": "Optional capacitor reduces output noise and improves transient response"}
+      ],
+      "computed": [
+        {"item": "VOUT 核算", "expr": "1.204 x (1 + 28.0/56.2)", "result": "1.804V", "verdict": "在 1.8V 的 1% 容差内"}
       ]
     },
     {
@@ -105,44 +123,88 @@
         {"n": "8", "name": "ST", "dx": 45, "dy": 15}
       ],
       "params": [
-        {"field": "Vin range", "value": "1.6V~5.5V", "source": "datasheet", "page": 4, "quote": "VIN1, VIN2 Input Voltage 1.6 5.5 V", "confidence": "page-cited"},
-        {"field": "Vin abs max", "value": "6V", "source": "datasheet", "page": 4, "quote": "VIN1, VIN2 Input Voltage –0.3 6 V", "confidence": "page-cited"},
-        {"field": "Vout abs max", "value": "6V", "source": "datasheet", "page": 4, "quote": "VOUT Output Voltage –0.3 6 V", "confidence": "page-cited"},
-        {"field": "Control Pin range", "value": "0~5.5V", "source": "datasheet", "page": 4, "quote": "Control Pin Voltage 0 5.5 V", "confidence": "page-cited"},
-        {"field": "Max Current", "value": "2.5A", "source": "datasheet", "page": 4, "quote": "IMAX Maximum Current 2.5 A", "confidence": "page-cited"},
-        {"field": "PR1 logic", "value": "PR1 高选 VIN1，PR1 低选 VIN2", "source": "datasheet", "page": 3, "quote": "PR1 4 I Selects between VIN1 and VIN2. When PR1 is high VIN1 is selected, and when PR1 is low VIN2 is selected.", "confidence": "page-cited"},
-        {"field": "MODE logic", "value": "MODE 接 VIN1 = 优先级模式；上拉到外部电压 = 手动模式", "source": "datasheet", "page": 3, "quote": "MODE 5 I Device is put into Priority mode when MODE is tied to VIN1 and manual mode when MODE is pulled up to an external voltage.", "confidence": "page-cited"},
-        {"field": "Priority behavior", "value": "VIN1 掉电后切到 VIN2", "source": "datasheet", "page": 10, "quote": "priority mode prioritizes the supply connected to VIN1 and switches over to the secondary supply (VIN2) when VIN1 drops.", "confidence": "page-cited"}
+        {"field": "Vin range", "value": "1.6V~5.5V", "page": 4, "quote": "VIN1, VIN2 Input Voltage 1.6 5.5 V", "confidence": "page-cited"},
+        {"field": "Vin abs max", "value": "6V", "page": 4, "confidence": "page-cited"},
+        {"field": "Control Pin range", "value": "0~5.5V", "page": 4, "quote": "Control Pin Voltage 0 5.5 V", "confidence": "page-cited"},
+        {"field": "Max Current", "value": "2.5A", "page": 4, "confidence": "page-cited"},
+        {"field": "PR1 logic", "value": "PR1 高选 VIN1，PR1 低选 VIN2", "page": 3, "quote": "When PR1 is high VIN1 is selected, and when PR1 is low VIN2 is selected", "confidence": "page-cited"},
+        {"field": "MODE logic", "value": "MODE 接 VIN1 = 优先级模式；上拉到外部电压 = 手动模式", "page": 3, "quote": "Device is put into Priority mode when MODE is tied to VIN1 and manual mode when MODE is pulled up to an external voltage", "confidence": "page-cited"},
+        {"field": "Manual mode truth table", "value": "MODE 拉高时由 PR1 决定通道", "page": 12, "quote": "When MODE is tied high, PR1 determines the channel selected", "confidence": "page-cited"},
+        {"field": "Shutdown", "value": "MODE 低 + PR1 高 = shutdown", "page": 12, "quote": "When MODE is pulled low and PR1 is pulled high, the device enters shutdown", "confidence": "page-cited"}
       ],
       "topology_traps": [
-        {"item": "两个 VOUT 引脚（2 与 7）", "detail": "符号上分开画，网表里必须是同一网络；与 AMS1117 的 VOUT=pin2/pin4 同类坑"}
-      ],
-      "unverified": [
-        {"item": "VOUT 输出电容容值与 ESR", "reason": "手册恢复要求需按具体段落确认，本 spec 未绑定页码"},
-        {"item": "ST 引脚是否需要上拉", "reason": "开漏/推挽属性未在已取页码内确认"}
+        {"item": "两个 VOUT 引脚（2 与 7）", "detail": "符号上分开画，网表里必须同网络；本图已验证 VCCQ{U3-2, U3-7, C6-1}"}
       ]
     }
   ],
   "control": {
     "mode": "manual",
-    "why": "VCCQ 电压由软件选，不用跳线。MODE 若接 VIN1 就是优先级模式，芯片自己切，软件控不住",
+    "why": "VCCQ 电压由软件选，不用跳线。MODE 若接 VIN1(3V3) 会退化成优先级模式，芯片自己切，软件控不住",
     "nets": {
       "VCCQ_SEL": {"driver": "MCU GPIO", "to": ["U3.PR1"], "logic": "高=选 VIN1(3V3)，低=选 VIN2(1V8)", "evidence_page": 3},
-      "MODE_PU": {"from": ["3V3"], "to": ["U3.MODE"], "note": "外部上拉进手动模式", "evidence_page": 3}
+      "MODE": {"from": ["5V"], "to": ["U3.MODE"], "note": "接 5V 而非 3V3：5V 明显是外部电源，避免与 MODE=VIN1 混淆；5V <= 控制脚 5.5V 上限(p4)", "evidence_page": 3}
     },
-    "unverified": [
-      {"item": "MODE 上拉电阻取值", "reason": "手册未在本 spec 已取页码内给出推荐值"},
-      {"item": "VCCQ_SEL 的 GPIO 电平域", "reason": "控制脚 0~5.5V(p4)，但 MCU 侧电平未定"}
+    "traps": [
+      {"item": "MODE 不能接 3V3", "detail": "VIN1 就是 3V3；MODE 与 VIN1 同网会被判成优先级模式"}
     ]
   },
   "chain": {
-    "VIN_5V": {"from": "USB-C 5V", "to": ["U1.VIN", "U1.EN"]},
-    "3V3": {"from": ["U1.SW 经电感"], "to": ["U2.IN", "U3.VIN1", "C_bulk"]},
-    "1V8": {"from": ["U2.OUT"], "to": ["U3.VIN2"]},
-    "VCCQ": {"from": ["U3.VOUT(2,7)"], "to": ["eMMC VCCQ"]},
-    "GND": {"to": ["U1.GND", "U2.GND/EP", "U3.GND"]}
+    "5V": {"from": ["USB-C 5V"], "to": ["U1.VIN", "U1.EN", "C1", "C2", "U3.MODE", "J1.2"]},
+    "3V3": {"from": ["U1.SW -> L1"], "to": ["C7", "C8", "R1", "C4", "U3.VIN1", "U2.IN", "U2.EN", "C9"]},
+    "1V8": {"from": ["U2.OUT"], "to": ["C10", "R3", "U3.VIN2", "C5"]},
+    "VCCQ": {"from": ["U3.VOUT(2,7)"], "to": ["C6", "eMMC VCCQ (未画)"]},
+    "GND": {"to": ["U1.GND", "U2.GND/EP", "U3.GND", "所有电容地端", "R2/R4 下端", "J1.4"]}
   },
-  "open_decisions": [
-    {"item": "3V3 的功率电感与输出电容取值", "impact": "D-CAP2 需要具体 L/C；无定义指标时不猜，图上标未验证占位"}
+  "bom": [
+    {"ref": "U1", "lcsc": "C90061", "mpn": "TPS562201DDCR", "package": "SOT-23-6"},
+    {"ref": "U2", "lcsc": "C56848", "mpn": "TPS73701DCQR", "package": "SOT-223-6"},
+    {"ref": "U3", "lcsc": "C3235557", "mpn": "TPS2116DRLR", "package": "SOT-583-8"},
+    {"ref": "L1", "lcsc": "C39846655", "mpn": "XRIM322512S3R3MBCA", "package": "1210", "value": "3.3uH/2.9A"},
+    {"ref": "R1", "lcsc": "C6738226", "mpn": "AF0603FR-0733K2L", "package": "0603", "value": "33.2k 1%"},
+    {"ref": "R2", "lcsc": "C25804", "mpn": "0603WAF1002T5E", "package": "0603", "value": "10k 1%"},
+    {"ref": "R3", "lcsc": "C6961687", "mpn": "RC0402FR-7W28KL", "package": "0402", "value": "28.0k 1%"},
+    {"ref": "R4", "lcsc": "C859450", "mpn": "RE0603FRE0756K2L", "package": "0603", "value": "56.2k 1%"},
+    {"ref": "C1,C2,C4,C5,C9,C10", "lcsc": "C19702", "mpn": "CL10A106KP8NNNC", "package": "0603", "value": "10uF/10V X5R", "qty": 6},
+    {"ref": "C7,C8", "lcsc": "C21243072", "mpn": "GCG32EC71E226KE01K", "package": "1210", "value": "22uF/25V X7S", "qty": 2},
+    {"ref": "C3,C6", "lcsc": "C14663", "mpn": "CC0603KRX7R9BB104", "package": "0603", "value": "100nF/50V X7R", "qty": 2},
+    {"ref": "J1", "lcsc": "C492403", "mpn": "PZ254V-11-04P", "package": "THT 1x4P 2.54", "value": "1=ST 2=5V 3=VCCQ_SEL 4=GND"}
+  ],
+  "layout": {
+    "style": "net-flag stub：每个引脚只出一段短桩，端点放同名网络旗标，靠名称全局并网，从结构上避免跨线",
+    "rules": [
+      "先画线，再把旗标放到线的端点；反序旗标不绑定",
+      "同一器件的多条引线朝同一侧单向排出：最外侧引脚走最外通道且最长，内侧递减",
+      "引脚坐标必须实测(getAllPinsByPrimitiveId)，不能按符号猜测；阻容 rot90 时 pin1 在 y+20、pin2 在 y-20",
+      "所有端点坐标必须是 5 的倍数，否则 ERC 报 NETOBJECTONGRID"
+    ],
+    "known_visual_limits": ["R3 用 0402", "C7/C8 用 1210，与 0603 混排"]
+  },
+  "verification": {
+    "tool": "lceda-pro 4.1.93 headless + builtin 扩展",
+    "command": "cd E:\\Code\\case2_work; pwsh -NoLogo -File .\\run_case2.ps1",
+    "erc": 0,
+    "devices": 19,
+    "pins": 54,
+    "nets": {
+      "GND": ["U1-1","C1-2","C2-2","C7-2","C8-2","R2-2","C4-1","C5-1","C6-2","U3-1","J1-4","U2-3","U2-6","C9-1","C10-1","R4-2"],
+      "SW": ["U1-2","C3-2","L1-1"],
+      "5V": ["U1-3","U1-5","C1-1","C2-1","U3-5","J1-2"],
+      "VFB": ["U1-4","R1-2","R2-1"],
+      "VBST": ["U1-6","C3-1"],
+      "3V3": ["L1-2","C7-1","C8-1","R1-1","C4-2","U3-3","U2-1","U2-5","C9-2"],
+      "1V8": ["C5-2","U3-6","U2-2","C10-2","R3-1"],
+      "VCCQ": ["C6-1","U3-2","U3-7"],
+      "VCCQ_SEL": ["U3-4","J1-3"],
+      "ST": ["U3-8","J1-1"],
+      "FB": ["U2-4","R3-2","R4-1"]
+    },
+    "netlist_sha256": "7eed44f61922f4395c0d07754cf8eb5ed6e6f33b6cc49b1eec532b1e35512d0f",
+    "png_bytes": 160094
+  },
+  "open_items": [
+    {"item": "eMMC153 座子 symbol", "reason": "用户已有封装(ProLib_1pcs_2026-12-04.elibz2, 159 PAD)，但无 symbol/device，无法程序化放置"},
+    {"item": "PCB 布局", "reason": "原理图未定稿，且座子 symbol 缺失"},
+    {"item": "ST 引脚是否需要上拉", "reason": "开漏/推挽属性未在已取页码内确认"},
+    {"item": "MODE 上拉电阻", "reason": "本图 MODE 直接接 5V，未串限流电阻；手册未在已取页码给推荐值"}
   ]
 }
