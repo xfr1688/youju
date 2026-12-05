@@ -31,14 +31,15 @@ foreach ($ln in $lines) {
 }
 
 # ---- 设计映射：参数 -> 它约束的电路位置 ----
+# 注：CA45A 困电容符号 pin1 为正极，正极必须接高电位 3V3；旧版把它接在 GND 侧属极性反接，已纠正。
 $map = @(
   @{ field = 'Output Voltage';   kind = 'net';   net = '3V3';  why = '稳压输出节点' },
   @{ field = 'Output Current';   kind = 'net';   net = '3V3';  why = '输出能力挂在 3V3' },
   @{ field = 'Dropout Voltage';  kind = 'net';   net = 'VIN';  why = '压差作用在 VIN->3V3' },
   @{ field = 'Vin max';          kind = 'net';   net = 'VIN';  why = '输入耐压节点' },
   @{ field = 'Min Load Current'; kind = 'chain'; parts = @('R1','R2'); why = '最小负载由 R1+R2 提供' },
-  @{ field = 'Output Capacitor'; kind = 'part';  ref = 'C2'; pins = @('2','1'); nets = @('3V3','GND'); why = '22uF 钽必须在输出端，pin2->3V3 / pin1->GND' },
-  @{ field = 'PSRR';             kind = 'part';  ref = 'C2'; pins = @('2'); nets = @('3V3'); why = 'PSRR 指标以 C_OUT=22uF 钽为条件' }
+  @{ field = 'Output Capacitor'; kind = 'part';  ref = 'C2'; pins = @('1','2'); nets = @('3V3','GND'); why = '22uF 困必须在输出端；CA45A 符号 pin1 为正极，正极必须接高电位 3V3，pin2->GND' },
+  @{ field = 'PSRR';             kind = 'part';  ref = 'C2'; pins = @('1'); nets = @('3V3'); why = 'PSRR 指标以 C_OUT=22uF 困为条件' }
 )
 
 $rows = @()
