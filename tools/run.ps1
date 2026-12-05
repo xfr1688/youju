@@ -8,10 +8,12 @@ $ErrorActionPreference = 'Stop'
 function Fail($m) { Write-Host "FAIL: $m" -ForegroundColor Red; exit 1 }
 function Ok($m) { Write-Host "OK   $m" -ForegroundColor Green }
 
-# 期望基准（2026-12-04 实测；网表已剥离编辑器内部的 Unique ID 字段）
+# 期望基准
+# 2026-12-06 重算：EDA 升到 4.1.126 后 SVG 里的 pattern 编号从 1..6 变成 2..7，
+# 归一化规则相应加强（同时抹掉 id 与 pattern 编号），新基准已连跑两次一致。
 $EXP_NET = 'a97c218d72f42ec3d9d08f8e429068923a3dd35ecbf0d45ca8071e1d09167c06'
 $EXP_REP = 'd6f21e0860ddd59a2e6844da64a35fa2324a8d1c9973d0ecb4d4a5c5a9b45b61'
-$EXP_SVG = '4bfd0c3c766bf2be0a1ce29bc214697daef9c735a4efaddbdd5b17b1d4dbc876'
+$EXP_SVG = '3c974b1a61242be784d18a1f5e94019dad9caa3c1f2d3d14390cf3da4121e894'
 
 $eprj = Join-Path $Dir 'case1.eprj3'
 $seed = Join-Path $Dir 'seed\case1.eprj3'
@@ -80,6 +82,8 @@ $netH = ([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().Compu
 $repH = (Get-FileHash (Join-Path $Dir 'report.md') -Algorithm SHA256).Hash.ToLower()
 $svg = Get-Content (Join-Path $Dir 'case1.svg') -Raw
 $svgN = [regex]::Replace($svg, 'id="[0-9a-f]{16}(-e\d+)?"', 'id="X"')
+# 第二个随机源：填充 pattern 的编号由渲染器按需分配，起始值随版本变化（旧版 1..6，4.1.126 起 2..7）
+$svgN = [regex]::Replace($svgN, 'shapeFillStylePattern\d+', 'shapeFillStylePatternN')
 $ms = [IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes($svgN))
 $svgH = ([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($ms))).Replace('-', '').ToLower()
 
