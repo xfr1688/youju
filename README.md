@@ -18,7 +18,7 @@
 |---|---|---|---|---|
 | 1 | AMS1117 LDO 电源闭环 | 6 器件 / 4 网络 | 0 | `a97c218d…167c06` |
 | 2 | eMMC153 编程器（电源链 + 153 球座子） | 21 器件 + 座子 159 脚 / **12 网络 81 脚** | 0 | `515c2e93…8ed33b` |
-| 3 | USB / 电池双输入电源路径管理 + 3.3V | 16 器件 / **10 网络 44 脚** | 0 | `98dc4067…e610b` |
+| 3 | USB / 电池双输入电源路径管理 + 3.3V | 17 器件 / **10 网络 54 脚** | 0 | `013a1159…0eb4` |
 
 ### 一键播放
 
@@ -27,7 +27,7 @@ pwsh -NoProfile -File tools\demo.ps1          # 依次跑三个案例并汇总
 pwsh -NoProfile -File tools\demo.ps1 -Visible # 同时把 EDA 窗口摆到前台，能看图纸被画出来
 ```
 
-输出：每案例的 ERC / 耗时 / 网表哈希，全部 PASS 时退出码 0。目前实测案例 1≈26 s、案例 2≈62 s、案例 3≈28 s。
+输出：每案例的 ERC / 耗时 / 网表哈希，全部 PASS 时退出码 0。目前实测案例 1≈26 s、案例 2≈62 s、案例 3≈27 s。
 
 ### 单独跑
 
@@ -36,6 +36,18 @@ pwsh -NoProfile -File E:\Code\youju_run\run.ps1            # 案例 1
 cd E:\Code\case2_work; pwsh -NoProfile -File .\run_case2.ps1  # 案例 2，-Visible / -PowerOnly 可选
 cd E:\Code\case3_work; pwsh -NoProfile -File .\run_case3.ps1  # 案例 3
 ```
+
+### 案例 3 是怎么被“人工核查”改出来的（S10 实例）
+
+初版用 TPS562201 做降压，经手册逐条核对后查出两处硬错，已修正：
+
+| 问题 | 手册怎么说 | 原接法 | 现在的做法 |
+|---|---|---|---|
+| 自举电容接错 | TPS562201 p3：0.1µF 接在 **VBST 与 SW 之间** | 接成 VBST→GND，高边 MOS 无驱动 | 换芯片后不再需要自举电容 |
+| 输入电压不够 | TPS562201 p4：V_IN 最低 **4.5 V** | 单节锂电 3.0–4.2 V 直连，电池供电不起机 | U2 换 **TPS63020**（1.8–5.5 V buck-boost，C15483） |
+| 切换阈值偏低 | TPS2116 p6：VREF 0.92/1/1.08 V | PR1 10k/10k → 2.0 V 才切，后级先崩 | **33.2k/10k → 4.3 V 切** |
+
+TPS63020 外围按手册 p14–16 取值：L1 1.5 µH（5 A）、输出 22+22+10 µF、VINA 旁路 100 nF、FB 分压 **56.2k/10k**（0.5 × 6.62 = 3.31 V，手册允许 R2 ≤ 200 kΩ；1 MΩ 贴片在系统库搜不到）。PG（14 脚）开漏未用，已打 ×。
 
 ### 案例 2 的实际效果
 
@@ -97,8 +109,8 @@ summary   pass=3 block=1 skip=0 refuse=0
 
 ### 三层能力边界（说清楚，不夸大）
 
-1. **系统库器件：全自动**。`lib_Device.searchByProperties({ value: '33.2kΩ' })` / `{ supplierId: 'C25804' }` 能拿到 uuid，摆件、接线、ERC、网表、渲染全链路脚本化；
-2. **个人库器件：需手拖一次**。`lib_Device.get()` 返回 `undefined`、`getByLcscIds()` 空、headless 下 `search()` 必抛 `Cannot read properties of undefined (reading 'type')`，所以 159 脚 eMMC153 座子只能由人在 GUI 里放一次，放完剩下的全自动（案例 2 就是这样）；
+1. **系统库器件：全自动**。`lib_Device.search(key, …)` 位置参数、`searchByProperties({ supplierId })` 能拿到 uuid，摆件、接线、ERC、网表、渲染全链路脚本化。**注意：EDA 冷启动后库列表有约 2 秒初始化窗口，期间调用报 `DOCUMENT_NOT_READY`，退避 1.5 s 重试即可**（早前“headless 搜不到器件”的结论是把冷启动报错当成了永久失败）；
+2. **个人库器件：需手拖一次**。`lib_Device.get()` 返回 `undefined`、`getByLcscIds()` 空，所以 159 脚 eMMC153 座子只能由人在 GUI 里放一次，放完剩下的全自动（案例 2 就是这样）；
 3. **“一句话”这一层**：是人（或 Agent）把话落成 `spec/*.json` 再执行脚本，**不是内置规则引擎自动推选型**。选型依旧要人点头。
 
 ---
@@ -128,6 +140,10 @@ await eda.sch_PrimitivePin.modify(pinPrimitiveId, { noConnected: true });
 
 `create` 之后 EDA 会按前缀自动编号（排针变 H1、电感变 U3），跨器件顺序一错位网表就乱。摆完立即 `modify(cid, { designator: 'R3' })`。
 
+### 多引脚器件必须用脚号，不要用脚名
+
+TPS63020 的 VIN/VOUT/L1/L2 都是双脚。用 `U2.VIN` 只会连到其中一个，另一个悬空。正确写法是 `U2.10`、`U2.11` 逐个列出。
+
 ### 五个环境坑
 
 1. `open --path` 必须指向 `.eprj3` 文件，给目录报 `INVALID_ARGS`。
@@ -147,7 +163,7 @@ await eda.sch_PrimitivePin.modify(pinPrimitiveId, { noConnected: true });
 | 1 | `case1.svg` | 抹掉图元 `id` 与 `shapeFillStylePattern` 编号后一致 | `3c974b1a61242be784d18a1f5e94019dad9caa3c1f2d3d14390cf3da4121e894` |
 | 2 | `case2_seat_netlist.txt` | 全文逐字节 | `515c2e93a98115858b8389677cbd2b0378550e1d2fede033152edfb1598ed33b` |
 | 2 | 纯电源链 | 全文逐字节 | `6ffd47eda2ef652b666fbabc17c7e5c0b1da83bca91c0c27fe81dc8815551e66` |
-| 3 | `case3_netlist.txt` | 全文逐字节 | `98dc4067204e0bd393835a76742d1044a23fac4c449ed43c750ba5c9b46e610b` |
+| 3 | `case3_netlist.txt` | 全文逐字节（TPS63020 方案，连跑两次一致） | `013a1159f6e80b8e60197c9929a78175656bee30f28e98fd3a706a519dc90eb4` |
 
 **SVG 有两个随机源，不是一个**：图元 `id` 是随机十六进制；`shapeFillStylePattern` 的编号由渲染器按需分配，且在 4.1.126 版从 `1..6` 变成 `2..7`（旧基准因此失效，已把两类都纳入归一化）。网表的随机源是 `Unique ID`（`gge1..gge6` 或空）。详见 [`docs/finding-netlist-determinism.md`](docs/finding-netlist-determinism.md)。
 
@@ -157,7 +173,7 @@ await eda.sch_PrimitivePin.modify(pinPrimitiveId, { noConnected: true });
 
 ## 验证边界
 
-任何“接口不可用”的结论，必须同时具备三要素：报错码原文、已试过的参数组合清单、官方文档 / remarks 出处。缺任一条，只能写“暂未调通”。`renderRegion` 曾被误判为“死通道”，已纠正（见 `docs/api-facts.md` §4）。
+任何“接口不可用”的结论，必须同时具备三要素：报错码原文、已试过的参数组合清单、官方文档 / remarks 出处。缺任一条，只能写“暂未调通”。`renderRegion` 曾被误判为“死通道”，已纠正（见 `docs/api-facts.md` §4）；`lib_Device.search` 也曾被误判为“headless 必抛”，实际是冷启动窗口，见上文三层边界第 1 条。
 
 ### 已知缺口
 
@@ -166,7 +182,7 @@ await eda.sch_PrimitivePin.modify(pinPrimitiveId, { noConnected: true });
 - 应力核查（IR-Drop / 载流温升 / 降额）未实现；
 - 案例 2 的 12 个 eMMC 信号脚（DAT0~7 / CLK / CMD / DS / RST_N）尚未引到排针，当前一律打 NC；
 - 个人库器件仍无法程序化加载（外部 `.elibz2` 只能解析、不能装载）；
-- **三个案例的 S10 人工核查都未签核**（流程上的硬缺口，见 `docs/WORKFLOW.md`）；
+- **案例 1、2 的 S10 人工核查仍未签核**（案例 3 已核查并修正，见上文 S10 实例）；
 
 ---
 
@@ -178,7 +194,7 @@ await eda.sch_PrimitivePin.modify(pinPrimitiveId, { noConnected: true });
 | W3 | 拒画演示（退出码 3/4 + 输出一致 + 不动图）✅ |
 | W5–W6 | 案例 2：eMMC153 编程器电源链 + 座子接入 + NC 标记 ✅ |
 | W7 | 案例 3：双输入电源路径管理 ✅；流程文档 + 门禁脚本 ✅；一键播放 ✅ |
-| W8 | 三案例 S10 人工核查（手册典型电路 vs 我们的接法，逐条签核）⏳ |
+| W8 | 案例 3 S10 人工核查 → 查出 2 个 P0 并修正（TPS63020）✅；案例 1/2 S10 ⏳ |
 | W9 | PCB：布局约束单 + 自动布线导入（`PCB_Document.importAutoRouteSesFile`）⏳ |
 | W10 | 提交材料定稿 ⏳ |
 
